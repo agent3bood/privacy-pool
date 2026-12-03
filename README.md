@@ -4,8 +4,6 @@ A trader can use this Uniswap v4 ETH/USDC pool to keep trade sizes private until
 
 **Zero trading fees are for the demo only.** Both public swaps and private fills charge zero so viewers can follow the balances. In a production version, the pool could charge traders who choose private execution an extra fee and pay it to the liquidity providers backing those trades. That fee is a proposed source of LP revenue.
 
-For the video, follow the [read-aloud pitch and console cues](PITCH.md).
-
 ## Partner integrations
 
 This submission uses Uniswap v4 core. The hook handles public swaps through the PoolManager and uses its accounting to settle private payouts. There are no additional hookathon partner integrations.
