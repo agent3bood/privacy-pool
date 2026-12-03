@@ -18,13 +18,15 @@ Start a fresh local chain with the default funded Anvil accounts:
 anvil --host 127.0.0.1 --port 8545 --chain-id 31337 --hardfork cancun
 ```
 
-In a second terminal, broadcast the demonstration to that chain:
+In a second terminal, run the presenter from the project directory with Python 3.
 
 ```sh
-forge script script/Demo.s.sol:Demo --rpc-url http://127.0.0.1:8545 --broadcast --unlocked --slow --non-interactive -vv
+python3 script/present.py
 ```
 
-The script deploys a real v4 PoolManager, six-decimal test USDC, the hook, a swap router and a demo LP. It prints expected and actual amounts and checks them at each step. The test token can be freely minted. The script’s accounts and salts are public fixtures for local use.
+Once Anvil confirms the broadcast, read the walkthrough straight from the console. Each user action shows who signed it, which contract method they called, the block and the full transaction hash. The sentence underneath explains what the audience just saw. Alice’s commit lines also show the commitment hash the hook stored. Her trade directions, amounts and payout appear together at reveal.
+
+The LP withdrawal scene shows a successful transaction from the LP. Inside it, the hook rejects the withdrawal at the 10% limit and the demo contract verifies that rejection. The script also checks the quoted reserves, payouts and wallet balances. It uses a freely mintable test token, public local accounts and reproducible demo salts. For a different local port, pass `--rpc-url http://127.0.0.1:PORT` to the presenter.
 
 | Demo action | Expected outcome |
 | --- | --- |
