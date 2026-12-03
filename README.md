@@ -71,3 +71,9 @@ forge test --match-contract CheckoutGasTest -vv
 ## Scope
 
 This is a local prototype. Its spot quote follows this pool’s reserves and can move with public trades. The tests do not establish price integrity for real funds. Pausing private trading is documented as a possible future change in the hook; there is no pause control.
+
+## Considerations
+
+The hook is the on-chain core of a larger trading system. In production, users should always have a way to recover the trade details and secret salts they need to settle a session and claim the balance owed from escrow, even if they lose their device.
+
+Operators should track how often sessions settle successfully, how much liquidity open sessions tie up, and what liquidity providers earn. They should use those measurements, together with market volatility and available liquidity, to adjust each pool’s trading fees and private trading caps.
