@@ -53,9 +53,7 @@ contract Demo is Script {
     function run() external {
         require(block.chainid == 31337, "use a local Anvil chain");
         console2.log("Private trading on Uniswap v4");
-        console2.log(
-            "I'll show you two commitments from Alice. See if you can tell what she traded before she checks out."
-        );
+        console2.log("Watch Alice's wallet through two trades. Can you tell how much she spent before she checks out?");
 
         _scene("Meet the pool");
         _deploy();
@@ -63,7 +61,9 @@ contract Demo is Script {
         _expect("Opening USDC reserves", pool.reserveUSDC(), 220_000 * U);
         console2.log("At those reserves, one ETH is worth 2,000 USDC.");
         console2.log("Public traders use Uniswap's PoolManager. Private traders commit through our hook.");
-        console2.log("Both trade against the same funds, and both pay zero trading fees.");
+        console2.log(
+            "Both use the same liquidity. For this demo only, public swaps and private fills pay zero trading fees."
+        );
 
         _scene("Alice and Bob open sessions");
         uint256 alice = _open("Alice", ALICE, 2_000 * U, 1 ether);
@@ -87,7 +87,8 @@ contract Demo is Script {
         _tx("Alice", ALICE, "PrivacyPool.commit");
         console2.log("Alice sends her first trade as a salted hash. This is what the hook stored.");
         console2.log("Commitment hash", vm.toString(firstHash));
-        console2.log("We can read the quote of 2,000 USDC per ETH. The commitment hides the direction and the amount.");
+        console2.log("Anyone can see Alice's address, when she committed, and the quote of 2,000 USDC per ETH.");
+        console2.log("She deposited only USDC, so her first valid trade buys ETH. How much did she choose to spend?");
         console2.log("The pool still holds 110 ETH and 220,000 USDC. Alice's commitment moved zero tokens.");
 
         vm.startBroadcast(TRADER);
@@ -158,8 +159,11 @@ contract Demo is Script {
         _expect("Remaining USDC capacity (base units)", pool.capacityUSDC(), 0);
         _tx("Bob", BOB, "PrivacyPool.reveal");
         console2.log("Bob reveals an empty list. He gets all 16,000 USDC back. Escrow and open capacity are both zero.");
-        console2.log("So what did we see? The market moved in public. Alice's trades became public at checkout,");
-        console2.log("and the same pool paid her at the two prices she locked in along the way.");
+        console2.log("A copy trader following Alice's wallet can finally read the exact sizes of her trades.");
+        console2.log("By then, the pool has already recorded both of Alice's prices.");
+        console2.log(
+            "In a future version, traders could pay LPs an extra fee to keep their trade sizes private until checkout."
+        );
     }
 
     function _deploy() private {

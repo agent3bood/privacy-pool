@@ -1,6 +1,14 @@
 # Uniswap v4 privacy pool
 
-A local ETH/USDC market with zero fees. Public swaps use a constant-product curve. A trader can also deposit once, commit private trades for up to 24 hours, and reveal them together. The hook replays each accepted trade at the reserve ratio recorded with its commitment. Public swaps and private payouts use the same pool’s liquidity.
+A trader can use this Uniswap v4 ETH/USDC pool to keep trade sizes private until checkout. Someone following the trader’s wallet can see the deposit and when each commitment lands. The commitment gives them no exact amount to copy while the session is open. At checkout, the trader reveals the orders together, and the hook settles each valid trade at the pool price recorded when the trader committed. Public swaps and private payouts use the same LP funds.
+
+**Zero trading fees are for the demo only.** Both public swaps and private fills charge zero so viewers can follow the balances. In a production version, the pool could charge traders who choose private execution an extra fee and pay it to the liquidity providers backing those trades. That fee is a proposed source of LP revenue.
+
+For the video, follow the [read-aloud pitch and console cues](PITCH.md).
+
+## Partner integrations
+
+This submission uses Uniswap v4 core. The hook handles public swaps through the PoolManager and uses its accounting to settle private payouts. There are no additional hookathon partner integrations.
 
 ## Run locally
 
