@@ -14,6 +14,17 @@ Public swaps and private payouts use the same LP funds.
 
 This submission uses Uniswap v4 core. The hook handles public swaps through the PoolManager and uses its accounting to settle private payouts. There are no additional hookathon partner integrations.
 
+## Protocol rules
+
+1. **Fund the session first.** The trader deposits ETH, USDC, or both into escrow and chooses a public ceiling for each token. Each ceiling can be at most the opening value of the entire deposit in that token. At a price of 2,000 USDC per ETH, a 2,000 USDC deposit can support ceilings of up to 1 ETH and 2,000 USDC.
+2. **Keep the combined ceilings below 10% of LP reserves.** The hook checks ETH and USDC separately and excludes trader escrow. Opening a session, making a public swap, or withdrawing liquidity must leave enough reserves to back all open ceilings. With 9 ETH of open capacity, a withdrawal that leaves 95 ETH passes the ETH check. One that leaves 90 ETH fails at exactly 10%. [Pool capacity tests](test/PoolMarket.t.sol)
+3. **Fix each order and its price at commit time.** The trader submits a salted hash of the direction and amount. The hook records the order’s place in the session and this pool’s reserves. Their ratio sets the price for that order if it fills. The commitment moves no tokens. Observers see the wallet, timing, and quote while the exact size stays private until reveal.
+4. **Check the balance after every fill.** A trader can spend only what the session holds at that step. Each token’s ceiling limits how far its running balance can rise above its original deposit. Buying ETH uses ETH capacity and selling it back frees that capacity for another trade. Repeated round trips can therefore exceed the ceiling in total volume while staying within it at every step.
+5. **Reveal everything, then settle in order.** Only the owner can check out. Every order and salt must match its commitment before the hook pays anything. A missing or incorrect opening leaves the session locked for retry. Once all openings match, the hook stops before the first trade that exceeds the trader’s balance, their ceiling, or the pool’s available liquidity at commitment or checkout. It pays the balance from the earlier fills once and releases the session’s capacity. Appending an unaffordable trade cannot erase an earlier loss.
+6. **Expiry ends trading. Checkout releases the funds.** A session accepts up to 64 commitments before its 24-hour deadline, so the full history fits in one bounded checkout transaction. The owner can reveal early or after the deadline. Waiting never refunds the deposit. Losing the secrets can leave both escrow and capacity locked indefinitely. [Checkout gas tests](test/CheckoutGas.t.sol)
+
+**What happens if Alice overspends?** Alice starts with 2,000 USDC. Her first order spends 1,000 USDC for 0.5 ETH. Her next order tries to sell 0.6 ETH, and her last order tries to sell 0.5 ETH. If she reveals all three correctly, only the first fills. She receives **1,000 USDC and 0.5 ETH**. Even though she could afford the last order, the hook stops at the first one she could not fund. [Session settlement tests](test/PrivateSessions.t.sol)
+
 ## Run locally
 
 The verified toolchain is Foundry v1.5.1, Solidity 0.8.26 and the Cancun EVM. The repository pins Uniswap v4-core v4.0.0 and forge-std v1.10.0 as Git submodules. From the project directory:
