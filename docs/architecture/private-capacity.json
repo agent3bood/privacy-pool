@@ -1,0 +1,186 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "The shared 10% private trading limit",
+    "output": ".archify/architecture-private-capacity-20261203-190716/private-capacity.html",
+    "quality_profile": "showcase",
+    "locale": "en",
+    "legend": {
+      "mode": "hidden"
+    }
+  },
+  "components": [
+    {
+      "id": "wallet",
+      "type": "frontend",
+      "icon": "person",
+      "label": "Alice’s wallet",
+      "sublabel": "Keeps trade amounts and salts",
+      "pos": [
+        28,
+        210
+      ],
+      "size": [
+        206,
+        74
+      ]
+    },
+    {
+      "id": "hook",
+      "type": "backend",
+      "label": "Privacy pool hook",
+      "sublabel": "Checks open capacity against LP reserves",
+      "pos": [
+        438,
+        210
+      ],
+      "size": [
+        242,
+        74
+      ]
+    },
+    {
+      "id": "poolmanager",
+      "type": "cloud",
+      "icon": "backend",
+      "label": "Uniswap v4 PoolManager",
+      "sublabel": "Registers the pool and settles claims",
+      "pos": [
+        900,
+        210
+      ],
+      "size": [
+        231,
+        74
+      ]
+    },
+    {
+      "id": "providers",
+      "type": "external",
+      "label": "This pool’s LPs",
+      "sublabel": "Supply ETH and USDC",
+      "pos": [
+        438,
+        30
+      ],
+      "size": [
+        242,
+        72
+      ]
+    },
+    {
+      "id": "public",
+      "type": "external",
+      "label": "Public swap router",
+      "sublabel": "Trades on this pool’s PoolId",
+      "pos": [
+        900,
+        30
+      ],
+      "size": [
+        231,
+        72
+      ]
+    },
+    {
+      "id": "storage",
+      "type": "database",
+      "label": "Hook storage",
+      "sublabel": "Escrow, LP reserves and open ceilings",
+      "pos": [
+        438,
+        420
+      ],
+      "size": [
+        242,
+        76
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "session",
+      "from": "wallet",
+      "to": "hook",
+      "label": "Admit capacity · commit · reveal",
+      "variant": "emphasis"
+    },
+    {
+      "id": "pay",
+      "from": "hook",
+      "to": "wallet",
+      "label": "Settle fills and release ceilings",
+      "fromSide": "bottom",
+      "toSide": "bottom"
+    },
+    {
+      "id": "liquidity",
+      "from": "providers",
+      "to": "hook",
+      "label": "Exit only below 10%"
+    },
+    {
+      "id": "router-swap",
+      "from": "public",
+      "to": "poolmanager",
+      "label": "Public swap"
+    },
+    {
+      "id": "callback",
+      "from": "poolmanager",
+      "to": "hook",
+      "label": "Check post-swap reserves",
+      "variant": "emphasis"
+    },
+    {
+      "id": "settlement",
+      "from": "hook",
+      "to": "poolmanager",
+      "label": "Settle pool claims",
+      "fromSide": "bottom",
+      "toSide": "bottom"
+    },
+    {
+      "id": "ledger",
+      "from": "hook",
+      "to": "storage",
+      "label": "Read and write pool state"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "One limit across all private traders",
+      "items": [
+        "At admission each funded session declares fixed public ceilings in ETH and USDC. The hook sums these across all unsettled sessions of this pool. A salted hash alone cannot bound an unknown fill.",
+        "In each token, ten times the sum of open ceilings must be strictly less than the pool’s spendable LP-owned reserve. A zero sum imposes no floor. Trader escrow is excluded."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Before an LP exits",
+      "items": [
+        "Calculate both token reserves after the proposed withdrawal. Reject the entire exit if either positive outstanding total would reach 10% or more. Apply the same test on admission and other reserve reductions, including public swaps.",
+        "If open sessions have 9 ETH of capacity, leaving 95 ETH passes the ETH test. Leaving 90 ETH reaches exactly 10% and is rejected. USDC must independently pass."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "From commitment to checkout",
+      "items": [
+        "Each commit records its ordered hash, price and available ETH and USDC. Commits stop at checkout or 24 hours. Amounts become public on a full reveal. Missing or incorrect openings keep funds and capacity locked.",
+        "Replay in order. Check the trader’s balance, recorded and live liquidity, each fill’s output, and each token’s net draw above the opening deposit against its session ceiling. Stop before the first unfillable trade. Repeated round trips reuse capacity.",
+        "In one settlement, pay the resulting balances once, release the closed session’s two ceilings, and check the post-settlement reserves against the ceilings still open."
+      ]
+    },
+    {
+      "dot": "slate",
+      "title": "Design comment · pausing private trading",
+      "items": [
+        "A future pause could stop new private sessions and commitments while keeping reveals and settlement available so capacity can be released. This is a design note only.",
+        "Expiry alone does not release capacity. A session whose openings are lost can constrain LP withdrawals indefinitely, even if additional trading is paused."
+      ]
+    }
+  ]
+}

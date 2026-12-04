@@ -44,6 +44,8 @@ The LP withdrawal scene shows a successful transaction from the LP. Inside it, t
 
 ## How settlement works
 
+Download the [interactive architecture diagram](docs/architecture/private-capacity.html) and open it in a browser to see how the hook enforces the shared 10% limit.
+
 - **Market.** [PoolMarket.sol](src/PoolMarket.sol) registers a single pool key with native ETH as currency zero and test USDC as currency one. Public swaps enter through the v4 `beforeSwap` callback. LP funds are backed by the hook’s ERC-6909 claims on the PoolManager. The hook’s reserves supply the quote for its custom curve. Each settlement clears its transient v4 balances within the transaction.
 - **Capacity.** A funded session requests fixed ETH and USDC ceilings, each at most the value of its deposit in that token at admission. For either token with positive outstanding capacity, `10 × sum of open ceilings < LP reserves` must hold after admission, withdrawals and swaps. The denominator excludes trader escrow.
 - **Commit.** [PrivacyPool.sol](src/PrivacyPool.sol) stores the salted hash and both reserves in order. The reserve pair encodes the price without an intermediate rounding step. Wallets should compute the commitment locally with a fresh, secret 32-byte salt using the exact `commitmentHash` encoding. The commitment binds the trade to its owner, chain, hook, session and index.
